@@ -1,0 +1,1 @@
+"""MINORA tests."""

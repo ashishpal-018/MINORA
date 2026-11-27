@@ -1,0 +1,28 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MINORA_DATABASE_URL: sqlite:////app/data/minora.db
+      MINORA_DATA_DIR: /app/data
+      MINORA_MODEL_DIR: /app/models
+      MINORA_CORS_ORIGINS: http://localhost:4173,http://127.0.0.1:4173
+    ports:
+      - "8000:8000"
+    volumes:
+      - minora-data:/app/data
+      - minora-models:/app/models
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000/api
+    ports:
+      - "4173:4173"
+    depends_on:
+      - api
+volumes:
+  minora-data:
+  minora-models:

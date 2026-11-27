@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+*.tsbuildinfo
+data/*.db
+data/*.db-*
+data/datasets/*
+!data/datasets/.gitkeep
+models/*
+!models/.gitkeep
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.joblib
