@@ -79,8 +79,11 @@ From the workspace root, run `docker compose up --build`. The frontend is served
 
 - `backend/minora/ml/` — CSV loading, profiling, validation, preprocessing, training, evaluation, prediction, artifact registry
 - `backend/minora/api/` — FastAPI route modules
+- `backend/minora/api/schemas.py` — request and response contracts
 - `backend/minora/services/` and `repositories/` — application and persistence operations
+- `backend/minora/db/models.py` — SQLAlchemy entities and relationships
 - `backend/minora/migrations/` — Alembic environment and initial schema migration
-- `frontend/src/pages/` — Dashboard, Datasets, Exploration, Training, Predictions, Model Registry, About
-- `data/datasets/`, `models/`, `notebooks/` — local workspace data, artifacts, and notebook workspace
+- `ml/` — independent machine-learning pipeline package
+- `frontend/src/pages/`, `components/`, and `api/` — screens, shared UI, and HTTP client
+- `data/datasets/`, `data/processed/`, `models/`, `notebooks/` — uploaded source data, reserved derived data, model artifacts, and notebook workspace
 - `docs/` — architecture and operational notes

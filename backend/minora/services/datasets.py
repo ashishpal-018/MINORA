@@ -6,9 +6,9 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from backend.minora.config import get_settings
-from backend.minora.entities import Dataset
-from backend.minora.ml.csv_loader import read_csv
-from backend.minora.ml.profile import profile_frame
+from backend.minora.db.models import Dataset
+from ml.csv_loader import read_csv
+from ml.profile import profile_frame
 from backend.minora.repositories.datasets import DatasetRepository
 
 

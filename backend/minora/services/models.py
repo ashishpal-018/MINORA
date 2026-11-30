@@ -4,10 +4,10 @@ import uuid
 from sqlalchemy.orm import Session
 
 from backend.minora.config import get_settings
-from backend.minora.entities import Dataset, PredictionRecord, TrainingRun
-from backend.minora.ml.model_registry import load_pipeline, save_pipeline
-from backend.minora.ml.prediction import predict_records
-from backend.minora.ml.training import train_model
+from backend.minora.db.models import Dataset, PredictionRecord, TrainingRun
+from ml.model_registry import load_pipeline, save_pipeline
+from ml.prediction import predict_records
+from ml.training import train_model
 from backend.minora.repositories.models import ModelRepository
 from backend.minora.services.datasets import load_dataset_frame
 

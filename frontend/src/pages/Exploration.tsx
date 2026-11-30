@@ -1,6 +1,6 @@
 import { ChartNoAxesCombined, Database, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api } from "../api/client";
 import { EmptyState, ErrorNotice, Loading, Panel } from "../components/Panel";
 import type { Dataset, DatasetProfile } from "../types";
 

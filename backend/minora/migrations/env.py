@@ -3,7 +3,7 @@ from sqlalchemy import engine_from_config, pool
 
 from backend.minora.config import get_settings
 from backend.minora.database import Base
-from backend.minora import entities  # noqa: F401
+from backend.minora.db import models  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().database_url)

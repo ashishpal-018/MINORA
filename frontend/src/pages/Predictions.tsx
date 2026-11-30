@@ -1,7 +1,7 @@
 import { Activity, Braces, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api } from "../api";
+import { api } from "../api/client";
 import { EmptyState, ErrorNotice, Panel, SuccessNotice } from "../components/Panel";
 import type { Model, Prediction } from "../types";
 

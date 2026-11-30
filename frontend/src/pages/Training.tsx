@@ -1,7 +1,7 @@
 import { ArrowRight, FlaskConical, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api } from "../api/client";
 import { ErrorNotice, Panel, SuccessNotice } from "../components/Panel";
 import type { Dataset, Model } from "../types";
 

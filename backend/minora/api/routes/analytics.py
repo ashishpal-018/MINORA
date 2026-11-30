@@ -3,8 +3,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.minora.database import get_db
-from backend.minora.entities import Dataset, PredictionRecord, TrainingRun
-from backend.minora.schemas import AnalyticsOut
+from backend.minora.api.schemas import AnalyticsOut, ModelOut
+from backend.minora.db.models import Dataset, PredictionRecord, TrainingRun
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -18,8 +18,6 @@ def summary(session: Session = Depends(get_db)):
     latest_out = None
     if latest:
         import json
-        from backend.minora.schemas import ModelOut
-
         latest_out = ModelOut(
             id=latest.id, dataset_id=latest.dataset_id, target_column=latest.target_column,
             feature_columns=json.loads(latest.feature_columns_json), algorithm=latest.algorithm,

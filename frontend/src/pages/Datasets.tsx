@@ -1,7 +1,7 @@
 import { CheckCircle2, CloudUpload, FileSpreadsheet, RefreshCw, Rows3, Table2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { api } from "../api";
+import { api } from "../api/client";
 import { EmptyState, ErrorNotice, Loading, Panel, SuccessNotice } from "../components/Panel";
 import type { Dataset, Preview } from "../types";
 

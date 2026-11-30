@@ -1,36 +1,153 @@
-# Architecture
+# MINORA Architecture
 
-MINORA is a single-user local workspace with a browser client and a JSON API.
+MINORA is a local-first modular monolith. The React client communicates with one FastAPI application; the application owns orchestration and persistence. The independent Python `ml/` package performs tabular data preparation, training, evaluation, and inference in-process. This is not a separate ML service or a distributed system.
+
+## System architecture
+
+```mermaid
+flowchart LR
+    Browser["React + Vite browser"]
+    ApiClient["Frontend API client"]
+    Routes["FastAPI routes"]
+    Schemas["API schemas"]
+    Services["Application services"]
+    Repositories["Repositories"]
+    DbModels["SQLAlchemy models"]
+    Database["SQLite database"]
+    Ml["Top-level ml package"]
+    Raw["Uploaded CSV files"]
+    Processed["Processed datasets (reserved)"]
+    Artifacts["Trained model artifacts"]
+
+    Browser --> ApiClient
+    ApiClient -->|"HTTP JSON / multipart"| Routes
+    Routes --> Schemas
+    Routes --> Services
+    Services --> Repositories
+    Repositories --> DbModels
+    DbModels --> Database
+    Services -->|"DataFrames, train/predict calls"| Ml
+    Services -->|"read / store"| Raw
+    Services -->|"save / load"| Artifacts
+    Ml -. "future derived data only" .-> Processed
+```
+
+## Component responsibilities
+
+- **`frontend/`** — Vite/React browser application. `src/pages/` owns route-level screens, `src/components/` contains shared presentation components, and `src/api/client.ts` is the HTTP boundary. Pages use React hooks locally; a shared hooks module is intentionally deferred until behavior is reused.
+- **`backend/minora/main.py`** — FastAPI composition root: middleware, router registration, and application lifespan.
+- **`backend/minora/api/routes/`** — HTTP endpoints, dependency injection, response status mapping, and HTTP-level error translation.
+- **`backend/minora/api/schemas.py`** — Pydantic request/response contracts. They are separate from SQLAlchemy persistence entities.
+- **`backend/minora/services/`** — Application orchestration and coordination of file storage, repositories, and ML operations.
+- **`backend/minora/repositories/`** — Database query and persistence operations.
+- **`backend/minora/db/models.py`** — ORM entity definitions and relationships. `backend/minora/database.py` owns the SQLAlchemy base, engine, session factory, and request-scoped session dependency.
+- **`backend/minora/config.py`** — Environment-backed settings with the `MINORA_` prefix, cached settings access, and storage paths.
+- **`ml/`** — Framework-independent tabular ML functions: CSV loading, validation, profiling, preprocessing, training, evaluation, prediction, and model artifact IO. It must not import FastAPI, application services, repositories, SQLAlchemy, or frontend code.
+- **`backend/minora/migrations/`** — Alembic environment and versioned schema changes. The migration environment imports ORM models to expose metadata.
+- **`data/` and `models/`** — Local input/derived-data and trained-artifact storage. These are storage locations, not Python application packages.
+- **`tests/`** — Backend/API workflow and isolated ML behavior tests. Test fixtures use synthetic test data; uploaded workspace data is not treated as test data.
+
+## Dependency direction
 
 ```text
-React/Vite browser
-        │ HTTP (JSON + multipart CSV)
-        ▼
-FastAPI routes ── services ── repositories ── SQLAlchemy ── SQLite
-                        │                          │
-                        ├─ pandas CSV reader       └─ dataset / training / prediction records
-                        └─ scikit-learn pipeline ─── joblib model artifacts
+frontend pages -> frontend API client -> HTTP -> API routes -> API schemas
+                                                   |
+                                                   v
+                                            application services
+                                             /             \
+                                            v               v
+                                    repositories         top-level ml
+                                         |             (no backend imports)
+                                         v
+                              database session / ORM models
+                                         |
+                                         v
+                                      database
 ```
+
+Routes may depend on services, repositories, schemas, and database session dependencies. Services may depend on repositories and the top-level ML package. Repositories depend on ORM models and a supplied SQLAlchemy session. The ML package has no dependency on the web or persistence layers. Lower layers must not import routes or application services; shared settings are read at the application boundary rather than imported by ML functions. Compatibility re-export modules preserve prior backend ML/schema/entity import paths without reversing these dependencies.
+
+## Database architecture
+
+The initial relational model is:
+
+```mermaid
+erDiagram
+    DATASETS ||--o{ TRAINING_RUNS : "source dataset"
+    TRAINING_RUNS ||--o{ PREDICTION_RECORDS : "produces"
+```
+
+- A dataset owns zero or more training runs.
+- A training run references one dataset and owns zero or more prediction records.
+- Every prediction record references its training run, so model metadata and prediction history can be traced.
+- Alembic revisions describe schema evolution. The existing local startup `create_all` remains for quick-start compatibility; deployments that already use migrations should apply revisions with `alembic upgrade head`.
+
+## API communication flow
+
+The browser API client sends JSON requests and multipart CSV uploads to the FastAPI routes. Routes validate request shapes through Pydantic schemas, resolve the request-scoped database session, and call application services. Services coordinate persistence and ML calls; repositories perform database operations. Routes map known missing-resource and domain-validation errors to HTTP responses. Unhandled failures remain server errors rather than being converted to success-shaped defaults.
+
+The API and frontend are separate deployable containers in Compose. `MINORA_CORS_ORIGINS` controls browser origins, and `VITE_API_URL` selects the API base URL at frontend build time.
 
 ## Data flow
 
-1. The upload route enforces the configured byte limit and CSV extension. The dataset service stores the file under a generated filename, parses it, and persists its observed shape and column names.
-2. Preview and profile operations read the stored CSV. Profiles report values computed from the file rather than domain-specific interpretations.
-3. Training validates the chosen feature/target columns, splits the selected rows, fits preprocessing and estimator together, and evaluates on the held-out portion. The fitted pipeline is serialized; its metadata and metrics are committed to SQLite.
-4. Prediction loads the registered pipeline, checks for required feature columns, produces outputs, and saves each input/output pair as a history record.
+1. A user selects and uploads a CSV. The API enforces the configured upload-size and file-extension checks; the dataset service parses and records observed columns and shape.
+2. The original uploaded file remains under `data/datasets/` and is referenced by its dataset record. Profiling and preview read that source file. There is no inferred or fabricated mining-specific schema.
+3. For training, the request selects its target column and feature columns. The application service passes the selected frame and parameters to `ml/`; the pipeline validates inputs, prepares data, trains, and evaluates on a held-out split.
+4. The service persists observed training metadata and metrics, and saves the fitted pipeline under `models/`.
+5. Prediction requests pass records to the registered pipeline. The service saves request inputs and actual model outputs as prediction history.
 
-## Persistence
+## ML pipeline flow
 
-`datasets`, `training_runs`, and `prediction_records` are SQLAlchemy entities. Alembic contains an initial migration; application startup also creates missing tables for a straightforward local quick start. Dataset paths and model artifact paths are stored in the database, so preserve the configured storage directories when moving a database.
+```text
+selected CSV + configurable target/features
+    -> CSV read and input validation
+    -> train/test split
+    -> fitted feature preprocessing + estimator
+    -> held-out evaluation
+    -> persisted fitted pipeline + observed metrics
+    -> future records -> saved pipeline -> predictions
+```
 
-## ML behavior
+Target labels are taken from the user-selected dataset column; they are not hard-coded by MINORA. The application does not prescribe geological thresholds, mining methods, target classes, or quality criteria. Evaluation metrics are computed from real execution inputs and are not supplied as defaults or claims.
 
-- Numeric targets use regression; non-numeric and boolean targets use classification.
-- Numeric features use median imputation and scaling. Other feature columns use most-frequent imputation and one-hot encoding with unknown categories ignored at prediction time.
-- Dummy estimators provide a baseline. Random forest is the default. XGBoost is optional and supports binary classification or regression in this implementation.
-- Regression `r2` is recorded as undefined (`null`) when its held-out target cannot define the statistic, rather than substituting a score.
-- Evaluation scores only describe the random held-out split. They do not establish causal validity, fairness, representativeness, or future performance.
+## Data and artifact integrity
 
-## Boundaries
+- `data/datasets/` holds uploaded source CSV datasets (raw input); do not silently rewrite these files during preprocessing.
+- `data/processed/` is reserved for explicitly derived datasets. No current feature writes into it.
+- `models/` holds trained, serialized model artifacts. The database stores references and metadata.
+- `tests/` uses generated/synthetic fixtures and temporary storage. Test records and workspace uploads are not interchangeable.
+- Database backups must be coordinated with their referenced uploaded CSV and model artifact directories.
 
-This MVP has no authentication or multi-tenant isolation and is intended for local/trusted environments. Before exposing it publicly, add authentication, request quotas, upload scanning, artifact provenance/version controls, and a production deployment strategy.
+## Directory structure
+
+```text
+backend/minora/
+  api/
+    routes/                 # HTTP endpoints
+    schemas.py              # API contracts
+  db/
+    models.py               # SQLAlchemy entities and relationships
+  migrations/               # Alembic environment, template, revisions
+  repositories/             # Persistence queries
+  services/                 # Application orchestration
+  config.py                 # MINORA_* settings
+  database.py               # Engine, session, declarative base
+  main.py                   # FastAPI composition root
+ml/                         # Independent ML pipeline package
+data/
+  datasets/                 # Uploaded source datasets
+  processed/                # Reserved derived-data storage
+models/                     # Trained model artifacts
+frontend/src/
+  api/                      # HTTP client
+  components/               # Shared UI
+  pages/                    # Route-level screens
+  types.ts                  # Frontend API types
+tests/                      # API workflow and ML tests
+docs/                       # Architecture and operations documentation
+.github/workflows/ci.yml    # Backend tests and frontend build
+```
+
+## Operational boundaries
+
+The application is intended for a local/trusted environment and does not provide authentication or tenant isolation. Model artifacts use joblib/pickle serialization and must be loaded only from trusted, access-controlled storage. API validation errors are returned through FastAPI; unexpected failures should be surfaced as server errors and investigated through the hosting process logs. Before public deployment, add an authentication/authorization model, upload/resource limits, artifact provenance controls, operational logging/monitoring, and a production database/storage strategy.

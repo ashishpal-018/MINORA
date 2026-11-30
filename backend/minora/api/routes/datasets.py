@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from backend.minora.database import get_db
 from backend.minora.repositories.datasets import DatasetRepository
-from backend.minora.schemas import DatasetOut, DatasetProfile, PreviewOut
+from backend.minora.api.schemas import DatasetOut, DatasetProfile, PreviewOut
 from backend.minora.services.datasets import get_profile, load_dataset_frame, persist_dataset
 
 router = APIRouter(prefix="/datasets", tags=["datasets"])

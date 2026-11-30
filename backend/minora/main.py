@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.minora import entities  # noqa: F401 - register SQLAlchemy models
+from backend.minora.db import models  # noqa: F401 - register SQLAlchemy models
 from backend.minora.config import get_settings
 from backend.minora.database import Base, engine
 from backend.minora.api.routes import analytics, datasets, health, models

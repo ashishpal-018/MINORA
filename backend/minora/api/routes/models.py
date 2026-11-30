@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from backend.minora.database import get_db
 from backend.minora.repositories.datasets import DatasetRepository
 from backend.minora.repositories.models import ModelRepository
-from backend.minora.schemas import ModelOut, PredictionItem, PredictionRequest, TrainRequest
+from backend.minora.api.schemas import ModelOut, PredictionItem, PredictionRequest, TrainRequest
 from backend.minora.services.models import create_predictions, train_and_register
 
 router = APIRouter(tags=["models"])

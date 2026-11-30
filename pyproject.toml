@@ -24,7 +24,7 @@ dev = ["pytest==8.3.5", "httpx==0.28.1"]
 xgboost = ["xgboost>=2.0,<4"]
 
 [tool.setuptools.packages.find]
-include = ["backend*"]
+include = ["backend*", "ml*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

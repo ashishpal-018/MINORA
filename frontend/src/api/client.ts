@@ -1,4 +1,4 @@
-import type { Analytics, Dataset, DatasetProfile, Model, Prediction, Preview } from "./types";
+import type { Analytics, Dataset, DatasetProfile, Model, Prediction, Preview } from "../types";
 
 const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000/api").replace(/\/$/, "");
 

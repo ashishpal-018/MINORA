@@ -20,6 +20,8 @@ data/*.db
 data/*.db-*
 data/datasets/*
 !data/datasets/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
 models/*
 !models/.gitkeep
 node_modules/

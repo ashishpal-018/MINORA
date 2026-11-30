@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.minora.entities import PredictionRecord, TrainingRun
+from backend.minora.db.models import PredictionRecord, TrainingRun
 
 
 class ModelRepository:

@@ -7,6 +7,7 @@ WORKDIR /app
 
 COPY requirements.txt pyproject.toml ./
 COPY backend ./backend
+COPY ml ./ml
 RUN pip install --no-cache-dir .
 COPY alembic.ini ./
 COPY data ./data
